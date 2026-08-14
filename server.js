@@ -122,10 +122,24 @@ const routes = {
     node: process.version,
   }),
 
-  'GET /api/capabilities': async () => ({
-    capabilities: capabilities(),
-    detourCapMinutes: config.tuning.detourAbsCapMin,
-  }),
+  'GET /api/capabilities': async () => {
+    const caps = capabilities();
+    // "Key is set" is not the same as "key works". Verify the one source where
+    // a rejected key is likely, so the status list is not quietly wrong. The
+    // response is cached upstream, so this costs one call a minute at most.
+    if (lta.hasKey()) {
+      const probe = await settle('lta-probe', lta.trainServiceAlerts());
+      const entry = caps.find((c) => c.id === 'lta');
+      if (entry && !probe.ok) {
+        entry.ready = false;
+        entry.rejected = true;
+        entry.note = /\b401\b/.test(probe.error || '')
+          ? 'Key is set but DataMall rejected it (HTTP 401). Verify the account at datamall.lta.gov.sg.'
+          : `Key is set but DataMall is unreachable (${probe.error}).`;
+      }
+    }
+    return { capabilities: caps, detourCapMinutes: config.tuning.detourAbsCapMin };
+  },
 
   'GET /api/currencies': async () => ({
     base: 'SGD',
@@ -253,7 +267,18 @@ const routes = {
       settle('traffic-incidents', lta.trafficIncidents()),
       settle('carpark-availability', lta.carParkAvailability()),
     ]);
-    return { available: true, busStopCode: stop, bus, alerts, incidents, carparks };
+    // A key that is present but rejected is a different problem from no key at
+    // all, and needs a different fix. Say which one it is.
+    const calls = [bus, alerts, incidents, carparks];
+    const keyRejected = calls.every((c) => !c.ok) && calls.some((c) => /\b401\b/.test(c.error || ''));
+    return {
+      available: true,
+      keyRejected,
+      keyNote: keyRejected
+        ? 'The AccountKey is set but DataMall rejected it with HTTP 401 on every endpoint. The key is invalid, not yet activated, or the DataMall account is unverified.'
+        : null,
+      busStopCode: stop, bus, alerts, incidents, carparks,
+    };
   },
 
   // --- 05 OneMap ---

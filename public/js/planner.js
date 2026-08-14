@@ -65,7 +65,11 @@
           el('div', { style: 'padding:3px 0', html:
             `${statusDot(c.ready, partial)}<span class="num" style="color:var(--faint);font-size:11px">${c.num}</span> ` +
             `<span style="color:var(--ink-2)">${esc(c.label)}</span> ` +
-            `<span class="tiny">— ${esc(c.ready ? (partial ? 'live, unauthenticated' : 'live') : `needs ${c.envVar}`)}</span>`
+            `<span class="tiny">— ${esc(
+              c.ready ? (partial ? 'live, unauthenticated' : 'live')
+              : c.rejected ? 'key rejected'
+              : `needs ${c.envVar}`
+            )}</span>`
           })
         );
       }

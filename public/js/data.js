@@ -60,7 +60,7 @@
             <td class="num" style="color:var(--faint)">${esc(c.num)}</td>
             <td><strong>${esc(c.label)}</strong></td>
             <td class="tiny num muted">${esc(c.source)}</td>
-            <td>${statusDot(c.ready, partial)}${esc(c.ready ? (partial ? 'live, unauthenticated' : 'live') : 'needs key')}
+            <td>${statusDot(c.ready, partial)}${esc(c.ready ? (partial ? 'live, unauthenticated' : 'live') : c.rejected ? 'key rejected' : 'needs key')}
                 ${c.ready ? '' : `<br><span class="tiny num muted">${esc(c.envVar || '')}</span>`}</td>
             <td class="small">${esc(c.note)}</td>
           </tr>`;
@@ -181,6 +181,13 @@
       const carparks = unwrap(d.carparks)?.value || [];
 
       panel.innerHTML =
+        (d.keyRejected
+          ? `<section><div class="verdict alert"><strong>DataMall rejected the AccountKey (HTTP 401)</strong>
+             <span class="why">${esc(d.keyNote)} Confirm the key at
+             <a href="https://datamall.lta.gov.sg/" target="_blank" rel="noopener">datamall.lta.gov.sg</a> — new accounts
+             need email verification before the key answers, and keys are revoked after long periods of disuse.
+             Everything else in the planner is unaffected.</span></div></section>`
+          : '') +
         `<section><p class="eyebrow"><span class="idx">04</span> Next buses at stop ${esc(d.busStopCode)}</p>` +
         (bus?.services?.length
           ? `<table class="plain"><thead><tr><th>Service</th><th>Arrivals</th><th>Load</th></tr></thead><tbody>` +

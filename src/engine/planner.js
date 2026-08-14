@@ -225,7 +225,9 @@ export async function buildPlan(input) {
         warnings.push(`LTA reports a disruption on a line this route uses: ${status.message}`);
       }
     } else {
-      liveTransport.note = alerts.error;
+      liveTransport.note = /\b401\b/.test(alerts.error || '')
+        ? 'LTA DataMall rejected the AccountKey (HTTP 401) — live train alerts are unavailable. Routing is unaffected.'
+        : `LTA DataMall unavailable (${alerts.error}). Routing is unaffected.`;
     }
   } else {
     liveTransport.note = 'Set LTA_ACCOUNT_KEY for live train alerts and bus arrivals.';
