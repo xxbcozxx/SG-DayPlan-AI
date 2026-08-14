@@ -3,6 +3,7 @@ import { HeaderNav, NavTab } from './components/HeaderNav';
 import { PlanForm } from './components/PlanForm';
 import { InteractiveMap } from './components/InteractiveMap';
 import { PlanOutputTab } from './components/PlanOutputTab';
+import { DisqusComments } from './components/DisqusComments';
 import { apiClient } from './services/apiClient';
 import { DayPlanRequest, DayPlanResponse, WeatherCondition, CurrencyRate } from './types';
 import { CURRENCY_RATES, SG_WEATHER_STATIONS } from './data/singaporeData';
@@ -224,6 +225,11 @@ export default function App() {
             currencies={currencies}
             onBackToPlanner={() => setActiveTab('overview')}
           />
+        )}
+
+        {/* 3. COMMUNITY DISCUSSION & COMMENTS TAB (DISQUS) */}
+        {activeTab === 'comments' && (
+          <DisqusComments />
         )}
       </main>
 

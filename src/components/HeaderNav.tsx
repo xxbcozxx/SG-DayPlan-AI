@@ -1,8 +1,8 @@
 import React from 'react';
-import { CloudRain, Globe, Sparkles, MapPin } from 'lucide-react';
+import { CloudRain, Globe, Sparkles, MapPin, MessageSquare } from 'lucide-react';
 import { CurrencyRate } from '../types';
 
-export type NavTab = 'overview' | 'plan-output';
+export type NavTab = 'overview' | 'plan-output' | 'comments';
 
 interface HeaderNavProps {
   activeTab: NavTab;
@@ -95,6 +95,19 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 <span>Generated Itinerary</span>
               </button>
             )}
+
+            <button
+              onClick={() => onSelectTab('comments')}
+              id="nav-tab-comments"
+              className={`py-1.5 px-3 text-xs uppercase tracking-wider font-semibold transition-all flex items-center gap-1.5 border ${
+                activeTab === 'comments'
+                  ? 'bg-black text-white border-black'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+              }`}
+            >
+              <MessageSquare className="w-3 h-3" />
+              <span>Discussion & Feedback</span>
+            </button>
           </div>
 
           <div className="hidden sm:flex items-center gap-2 text-[10px] uppercase tracking-widest text-gray-400 font-mono">
