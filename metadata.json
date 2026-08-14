@@ -1,0 +1,6 @@
+{
+  "name": "SG DayPlan AI",
+  "description": "AI-powered Singapore lifestyle day planner & intelligent transit optimizer integrating Real-time SG Weather, LTA DataMall, OneMap sheltered routes, and MAS currency budgeting.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
