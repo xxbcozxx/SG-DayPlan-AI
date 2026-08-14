@@ -1,5 +1,5 @@
 import React from 'react';
-import { CloudRain, Globe, Sparkles, MapPin, MessageSquare } from 'lucide-react';
+import { CloudRain, Globe, Sparkles, MapPin, MessageSquare, X } from 'lucide-react';
 import { CurrencyRate } from '../types';
 
 export type NavTab = 'overview' | 'plan-output' | 'comments';
@@ -12,6 +12,7 @@ interface HeaderNavProps {
   currencies: CurrencyRate[];
   weatherBrief?: { temp: number; text: string };
   hasGeneratedPlan?: boolean;
+  onClosePlan?: () => void;
 }
 
 export const HeaderNav: React.FC<HeaderNavProps> = ({
@@ -22,6 +23,7 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
   currencies,
   weatherBrief = { temp: 28.5, text: 'Passing Showers' },
   hasGeneratedPlan = false,
+  onClosePlan,
 }) => {
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
@@ -82,18 +84,34 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
             </button>
 
             {hasGeneratedPlan && (
-              <button
-                onClick={() => onSelectTab('plan-output')}
-                id="nav-tab-plan-output"
-                className={`py-1.5 px-3 text-xs uppercase tracking-wider font-semibold transition-all flex items-center gap-1.5 border ${
-                  activeTab === 'plan-output'
-                    ? 'bg-black text-white border-black'
-                    : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
-                }`}
-              >
-                <Sparkles className="w-3 h-3 text-amber-400" />
-                <span>Generated Itinerary</span>
-              </button>
+              <div className="inline-flex items-center">
+                <button
+                  onClick={() => onSelectTab('plan-output')}
+                  id="nav-tab-plan-output"
+                  className={`py-1.5 px-3 text-xs uppercase tracking-wider font-semibold transition-all flex items-center gap-1.5 border ${
+                    activeTab === 'plan-output'
+                      ? 'bg-black text-white border-black'
+                      : 'bg-white text-gray-700 border-gray-200 hover:border-gray-400'
+                  }`}
+                >
+                  <Sparkles className="w-3 h-3 text-amber-400" />
+                  <span>Generated Itinerary</span>
+                </button>
+                {onClosePlan && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onClosePlan();
+                    }}
+                    id="btn-close-itinerary-nav"
+                    title="Close and Clear Itinerary"
+                    aria-label="Close and Clear Itinerary"
+                    className="py-1.5 px-2 text-xs border border-l-0 border-gray-200 bg-white hover:bg-gray-100 text-gray-400 hover:text-red-600 transition-colors flex items-center justify-center cursor-pointer"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
             )}
 
             <button

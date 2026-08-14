@@ -12,7 +12,9 @@ import {
   Footprints, 
   Umbrella, 
   CloudSun,
-  ArrowLeft
+  ArrowLeft,
+  X,
+  RotateCcw
 } from 'lucide-react';
 import { DayPlanResponse, CurrencyRate } from '../types';
 
@@ -23,6 +25,7 @@ interface PlanOutputTabProps {
   selectedCurrency: string;
   currencies: CurrencyRate[];
   onBackToPlanner: () => void;
+  onClosePlan: () => void;
 }
 
 export const PlanOutputTab: React.FC<PlanOutputTabProps> = ({
@@ -32,6 +35,7 @@ export const PlanOutputTab: React.FC<PlanOutputTabProps> = ({
   selectedCurrency,
   currencies,
   onBackToPlanner,
+  onClosePlan,
 }) => {
   const currentCurrency = currencies.find(c => c.code === selectedCurrency) || currencies[0];
   const activeRoute = plan.routes.find(r => r.id === activeRouteId) || plan.routes[0];
@@ -67,14 +71,25 @@ export const PlanOutputTab: React.FC<PlanOutputTabProps> = ({
             </p>
           </div>
 
-          <button
-            onClick={onBackToPlanner}
-            id="btn-edit-planner"
-            className="self-start shrink-0 bg-black text-white text-xs font-bold py-3 px-5 uppercase tracking-widest hover:bg-gray-800 transition-colors flex items-center gap-2 cursor-pointer shadow-sm"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Map & Inputs View</span>
-          </button>
+          <div className="self-start shrink-0 flex items-center gap-2 flex-wrap">
+            <button
+              onClick={onBackToPlanner}
+              id="btn-edit-planner"
+              className="bg-black text-white text-xs font-bold py-2.5 px-4 uppercase tracking-widest hover:bg-gray-800 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Map & Inputs View</span>
+            </button>
+            <button
+              onClick={onClosePlan}
+              id="btn-close-plan-top"
+              className="bg-white border border-gray-300 text-gray-700 hover:text-red-600 hover:border-red-300 text-xs font-semibold py-2.5 px-3.5 uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+              title="Close and Clear Current Itinerary"
+            >
+              <X className="w-3.5 h-3.5" />
+              <span>Close Itinerary</span>
+            </button>
+          </div>
         </div>
 
         {/* Consultant's Note */}
@@ -434,6 +449,31 @@ export const PlanOutputTab: React.FC<PlanOutputTabProps> = ({
               <span className="leading-relaxed">{tip}</span>
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* Bottom Action Footer */}
+      <div className="bg-white border border-gray-200 p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="text-xs text-gray-500">
+          Want to change locations, adjust your budget, or start fresh?
+        </div>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={onBackToPlanner}
+            id="btn-bottom-back-planner"
+            className="bg-black text-white text-xs font-bold py-2.5 px-4 uppercase tracking-widest hover:bg-gray-800 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Map & Inputs View</span>
+          </button>
+          <button
+            onClick={onClosePlan}
+            id="btn-bottom-close-plan"
+            className="bg-white border border-gray-300 text-gray-700 hover:text-red-600 hover:border-red-300 text-xs font-semibold py-2.5 px-3.5 uppercase tracking-wider transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+          >
+            <X className="w-3.5 h-3.5" />
+            <span>Close & Reset Itinerary</span>
+          </button>
         </div>
       </div>
     </div>
