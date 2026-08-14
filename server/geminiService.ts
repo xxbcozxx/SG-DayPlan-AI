@@ -1,18 +1,19 @@
 /**
  * Server-Side Gemini AI Reasoning & Lifestyle Router
  * - Calls Gemini API server-side with x-goog-api-key in header (never in query string or browser)
- * - Supports gemini-2.5-flash and gemini-3.7-flash with Singapore context grounding
+ * - Uses supported active models: gemini-3.7-flash, gemini-2.5-flash, gemini-3.1-flash-lite
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
 import { DayPlanResponse, RouteOption } from '../src/types.ts';
 import { SG_KEY_LOCATIONS, CURRENCY_RATES } from '../src/data/singaporeData.ts';
 
-const GEMINI_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-3.7-flash'];
+// Valid active models from the Gemini API model specification
+const ACTIVE_GEMINI_MODELS = ['gemini-3.7-flash', 'gemini-2.5-flash', 'gemini-3.1-flash-lite'];
 
 export const geminiService = {
   // Direct REST implementation using x-goog-api-key header with model fallback
-  async generateContentRest(prompt: string, apiKey: string, model: string = 'gemini-2.0-flash') {
+  async generateContentRest(prompt: string, apiKey: string, model: string = 'gemini-2.5-flash') {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -96,10 +97,8 @@ CRITICAL CONSTRAINTS:
       },
     });
 
-    // Try models in order of stability
-    const modelsToTry = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-3.7-flash'];
-
-    for (const modelName of modelsToTry) {
+    // Try models in order: gemini-3.7-flash -> gemini-2.5-flash -> gemini-3.1-flash-lite
+    for (const modelName of ACTIVE_GEMINI_MODELS) {
       try {
         const response = await ai.models.generateContent({
           model: modelName,
@@ -231,12 +230,12 @@ CRITICAL CONSTRAINTS:
           return parsed;
         }
       } catch (err: any) {
-        console.warn(`[GeminiService] SDK model ${modelName} failed (${err?.message || err}), attempting next fallback...`);
+        console.warn(`[GeminiService] SDK model ${modelName} encountered: ${err?.message || err}. Attempting next active model...`);
       }
     }
 
-    // Direct REST fallback with gemini-2.0-flash and gemini-1.5-flash
-    for (const fallbackModel of ['gemini-2.0-flash', 'gemini-1.5-flash']) {
+    // Direct REST fallback with active models
+    for (const fallbackModel of ['gemini-2.5-flash', 'gemini-3.1-flash-lite']) {
       try {
         const rawJson = await this.generateContentRest(prompt, apiKey, fallbackModel);
         if (rawJson) {
