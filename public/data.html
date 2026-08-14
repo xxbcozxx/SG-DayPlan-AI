@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live data — SG DayPlan AI</title>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23c8102e'/><rect x='18' y='44' width='64' height='12' fill='white'/></svg>">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="brand">
+      <span class="mark">SG · DAYPLAN</span>
+      <h1>Live data</h1>
+      <span class="tag" id="ready-count"></span>
+    </div>
+
+    <nav class="tabs">
+      <a href="/">Plan</a>
+      <a href="/data.html" class="active"><span class="n">01–09</span> Live data</a>
+      <a href="/community.html">Community</a>
+    </nav>
+
+    <nav class="tabs" id="api-tabs" style="margin-top:-24px;margin-bottom:36px">
+      <a href="#" data-panel="overview" class="active">Overview</a>
+      <a href="#" data-panel="realtime-sg"><span class="n">01</span> Real-time SG</a>
+      <a href="#" data-panel="datasets"><span class="n">02</span> Datasets</a>
+      <a href="#" data-panel="singstat"><span class="n">03</span> SingStat</a>
+      <a href="#" data-panel="lta"><span class="n">04</span> LTA DataMall</a>
+      <a href="#" data-panel="onemap"><span class="n">05</span> OneMap</a>
+      <a href="#" data-panel="mas"><span class="n">06</span> MAS</a>
+      <a href="#" data-panel="ura"><span class="n">07</span> URA Space</a>
+      <a href="#" data-panel="gemini"><span class="n">08</span> Google · Gemini</a>
+      <a href="#" data-panel="google-data"><span class="n">09</span> Google · Data</a>
+    </nav>
+  </header>
+
+  <main id="panel"><p class="loading">Loading</p></main>
+
+  <footer class="foot">
+    <span>Every call is made server-side. No key ever reaches this page.</span>
+    <span style="margin-left:auto"><a href="/">← Back to the planner</a></span>
+  </footer>
+</div>
+
+<script src="/js/common.js"></script>
+<script src="/js/data.js"></script>
+<script id="dsq-count-scr" src="//agentic-samples.disqus.com/count.js" async></script>
+</body>
+</html>

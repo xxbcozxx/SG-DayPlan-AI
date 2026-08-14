@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SG DayPlan AI — plan a day around Singapore</title>
+<meta name="description" content="Weather-aware day planning for Singapore on public transport and on foot. Live NEA, LTA, OneMap and MAS data.">
+<link rel="stylesheet" href="/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23c8102e'/><rect x='18' y='44' width='64' height='12' fill='white'/></svg>">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="masthead">
+    <div class="brand">
+      <span class="mark">SG · DAYPLAN</span>
+      <h1>Plan a day around Singapore</h1>
+      <span class="tag" id="live-strip">reading live conditions…</span>
+    </div>
+
+    <nav class="tabs">
+      <a href="/" class="active">Plan</a>
+      <a href="/data.html"><span class="n">01–09</span> Live data</a>
+      <a href="/community.html">Community</a>
+    </nav>
+  </header>
+
+  <section>
+    <div class="grid-2">
+      <div>
+        <p class="eyebrow"><span class="idx">01</span> Your trip</p>
+        <p class="lede" style="margin-top:-6px;margin-bottom:30px">
+          Tell it where you are and where you are going. It reads the rain nowcast along
+          your actual route, keeps you under cover where that is worth doing, and refuses
+          any detour that costs more time than the shelter is worth.
+        </p>
+
+        <form id="plan-form" autocomplete="off">
+          <div class="field">
+            <label class="lbl" for="from">Starting point</label>
+            <input type="text" id="from" name="from" placeholder="Postal code, MRT station, mall or landmark" required>
+            <div class="suggest" id="from-suggest" role="listbox"></div>
+          </div>
+
+          <div class="field">
+            <label class="lbl" for="to">Destination</label>
+            <input type="text" id="to" name="to" placeholder="Where are you heading?" required>
+            <div class="suggest" id="to-suggest" role="listbox"></div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label class="lbl" for="budget">Budget for the outing <span style="text-transform:none;letter-spacing:0">(optional)</span></label>
+              <input type="number" id="budget" name="budget" min="0" step="1" placeholder="e.g. 40">
+            </div>
+            <div class="field">
+              <label class="lbl" for="currency">Currency</label>
+              <select id="currency" name="currency"></select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label class="lbl" for="concession">Fare type</label>
+              <select id="concession" name="concession">
+                <option value="adult">Adult (card)</option>
+                <option value="student">Student</option>
+                <option value="senior">Senior citizen</option>
+                <option value="workfare">Workfare / PWD</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="lbl">What matters most</label>
+              <div class="seg">
+                <input type="radio" name="priority" id="p-fast" value="fastest">
+                <label for="p-fast">Fastest</label>
+                <input type="radio" name="priority" id="p-bal" value="balanced" checked>
+                <label for="p-bal">Balanced</label>
+                <input type="radio" name="priority" id="p-dry" value="driest">
+                <label for="p-dry">Driest</label>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:34px;display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+            <button class="btn" type="submit" id="go">Plan the day <span class="arrow">→</span></button>
+            <span class="small muted">Opens in a new tab, so this form stays as you left it.</span>
+          </div>
+          <p class="error" id="form-error" style="display:none;margin-top:20px"></p>
+        </form>
+      </div>
+
+      <div>
+        <p class="eyebrow"><span class="idx">02</span> How it decides</p>
+        <div class="verdict">
+          <strong>Exposure, not just minutes.</strong>
+          <span class="why">A 40-minute trip that is four minutes of open pavement beats a
+          30-minute trip that is eighteen minutes of walking in a storm. Every candidate route
+          is scored on how long you actually spend out from under cover.</span>
+        </div>
+        <div class="verdict">
+          <strong>Detours must be proportionate.</strong>
+          <span class="why">A weather detour may add at most six minutes, or half the journey
+          length, whichever is larger — never more than 20 minutes. A ten-minute walk will
+          never be turned into a forty-five-minute diversion.</span>
+        </div>
+        <div class="verdict">
+          <strong>It must be worth it.</strong>
+          <span class="why">The alternative has to remove at least three minutes of wet
+          walking and at least a third of what you started with, and may never spend more
+          than 2.5 minutes of travel per minute of rain avoided.</span>
+        </div>
+        <div class="verdict">
+          <strong>Waiting counts as a plan.</strong>
+          <span class="why">Singapore showers usually pass inside half an hour. Sitting one
+          out somewhere indoors is often the right answer, so it is offered — and priced —
+          alongside the routes.</span>
+        </div>
+
+        <hr class="rule">
+
+        <p class="eyebrow"><span class="idx">03</span> Data behind it</p>
+        <div id="cap-list" class="small muted">checking sources…</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Built on Singapore's open data APIs.</span>
+    <span>Fares and travel times are estimates.</span>
+    <span style="margin-left:auto"><a href="/data.html">Inspect the live feeds →</a></span>
+  </footer>
+</div>
+
+<script src="/js/common.js"></script>
+<script src="/js/planner.js"></script>
+<script id="dsq-count-scr" src="//agentic-samples.disqus.com/count.js" async></script>
+</body>
+</html>

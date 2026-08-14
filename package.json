@@ -1,0 +1,14 @@
+{
+  "name": "sg-dayplan-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Weather-aware day planner for getting around Singapore on public transport and on foot.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "keys": "node scripts/check-keys.js"
+  },
+  "dependencies": {}
+}
