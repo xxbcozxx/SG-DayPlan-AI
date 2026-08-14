@@ -8,12 +8,13 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { DayPlanResponse, RouteOption } from '../src/types.ts';
 import { SG_KEY_LOCATIONS, CURRENCY_RATES } from '../src/data/singaporeData.ts';
 
-const GEMINI_REST_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+const GEMINI_MODELS = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-3.7-flash'];
 
 export const geminiService = {
-  // Direct REST implementation using x-goog-api-key header
-  async generateContentRest(prompt: string, apiKey: string) {
-    const res = await fetch(GEMINI_REST_ENDPOINT, {
+  // Direct REST implementation using x-goog-api-key header with model fallback
+  async generateContentRest(prompt: string, apiKey: string, model: string = 'gemini-2.0-flash') {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const res = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -35,7 +36,7 @@ export const geminiService = {
 
     if (!res.ok) {
       const errText = await res.text();
-      throw new Error(`Gemini REST error ${res.status}: ${errText}`);
+      throw new Error(`Gemini REST error (${model}) ${res.status}: ${errText}`);
     }
 
     const data = await res.json();
@@ -86,158 +87,167 @@ CRITICAL CONSTRAINTS:
 3. Return realistic Singapore coordinates [lat, lng] near Singapore downtown / central region (around lat: 1.28 to 1.36, lng: 103.80 to 103.99).
 4. Provide structured JSON according to the schema.`;
 
-    try {
-      // 1. Try with GoogleGenAI SDK (gemini-3.7-flash)
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: {
-          headers: {
-            'User-Agent': 'aistudio-build',
-          },
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
         },
-      });
+      },
+    });
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.7-flash',
-        contents: prompt,
-        config: {
-          systemInstruction:
-            'You are a Singapore Lifestyle Consultant & Transit Router. Always output strictly valid JSON conforming to the requested DayPlan schema.',
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              planTitle: { type: Type.STRING },
-              summary: { type: Type.STRING },
-              lifestyleConsultantNote: { type: Type.STRING },
-              weatherSummary: {
-                type: Type.OBJECT,
-                properties: {
-                  status: { type: Type.STRING },
-                  temperatureRange: { type: Type.STRING },
-                  rainAdvisory: { type: Type.STRING },
-                  uvOrPsi: { type: Type.STRING },
+    // Try models in order of stability
+    const modelsToTry = ['gemini-2.0-flash', 'gemini-1.5-flash', 'gemini-3.7-flash'];
+
+    for (const modelName of modelsToTry) {
+      try {
+        const response = await ai.models.generateContent({
+          model: modelName,
+          contents: prompt,
+          config: {
+            systemInstruction:
+              'You are a Singapore Lifestyle Consultant & Transit Router. Always output strictly valid JSON conforming to the requested DayPlan schema.',
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: Type.OBJECT,
+              properties: {
+                planTitle: { type: Type.STRING },
+                summary: { type: Type.STRING },
+                lifestyleConsultantNote: { type: Type.STRING },
+                weatherSummary: {
+                  type: Type.OBJECT,
+                  properties: {
+                    status: { type: Type.STRING },
+                    temperatureRange: { type: Type.STRING },
+                    rainAdvisory: { type: Type.STRING },
+                    uvOrPsi: { type: Type.STRING },
+                  },
+                  required: ['status', 'temperatureRange', 'rainAdvisory', 'uvOrPsi'],
                 },
-                required: ['status', 'temperatureRange', 'rainAdvisory', 'uvOrPsi'],
-              },
-              budgetSummary: {
-                type: Type.OBJECT,
-                properties: {
-                  totalBudgetSGD: { type: Type.NUMBER },
-                  totalSpentSGD: { type: Type.NUMBER },
-                  currencyCode: { type: Type.STRING },
-                  totalSpentInCurrency: { type: Type.NUMBER },
-                  breakdown: {
+                budgetSummary: {
+                  type: Type.OBJECT,
+                  properties: {
+                    totalBudgetSGD: { type: Type.NUMBER },
+                    totalSpentSGD: { type: Type.NUMBER },
+                    currencyCode: { type: Type.STRING },
+                    totalSpentInCurrency: { type: Type.NUMBER },
+                    breakdown: {
+                      type: Type.OBJECT,
+                      properties: {
+                        transportSGD: { type: Type.NUMBER },
+                        foodSGD: { type: Type.NUMBER },
+                        activitiesSGD: { type: Type.NUMBER },
+                        miscSGD: { type: Type.NUMBER },
+                      },
+                      required: ['transportSGD', 'foodSGD', 'activitiesSGD', 'miscSGD'],
+                    },
+                  },
+                  required: ['totalBudgetSGD', 'totalSpentSGD', 'currencyCode', 'totalSpentInCurrency', 'breakdown'],
+                },
+                routes: {
+                  type: Type.ARRAY,
+                  items: {
                     type: Type.OBJECT,
                     properties: {
-                      transportSGD: { type: Type.NUMBER },
-                      foodSGD: { type: Type.NUMBER },
-                      activitiesSGD: { type: Type.NUMBER },
-                      miscSGD: { type: Type.NUMBER },
-                    },
-                    required: ['transportSGD', 'foodSGD', 'activitiesSGD', 'miscSGD'],
-                  },
-                },
-                required: ['totalBudgetSGD', 'totalSpentSGD', 'currencyCode', 'totalSpentInCurrency', 'breakdown'],
-              },
-              routes: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    id: { type: Type.STRING },
-                    title: { type: Type.STRING },
-                    type: { type: Type.STRING },
-                    totalDurationMin: { type: Type.NUMBER },
-                    walkDurationMin: { type: Type.NUMBER },
-                    shelteredPercentage: { type: Type.NUMBER },
-                    rainExposureRisk: { type: Type.STRING },
-                    estimatedCostSGD: { type: Type.NUMBER },
-                    detourPenaltyMin: { type: Type.NUMBER },
-                    detourVerdict: { type: Type.STRING },
-                    summary: { type: Type.STRING },
-                    whyThisRoute: { type: Type.STRING },
-                    legs: {
-                      type: Type.ARRAY,
-                      items: {
-                        type: Type.OBJECT,
-                        properties: {
-                          mode: { type: Type.STRING },
-                          instruction: { type: Type.STRING },
-                          durationMin: { type: Type.NUMBER },
-                          distanceMeters: { type: Type.NUMBER },
-                          isCovered: { type: Type.BOOLEAN },
-                          mrtLine: { type: Type.STRING },
-                          busNumber: { type: Type.STRING },
-                          startName: { type: Type.STRING },
-                          endName: { type: Type.STRING },
-                          coordinates: {
-                            type: Type.ARRAY,
-                            items: {
+                      id: { type: Type.STRING },
+                      title: { type: Type.STRING },
+                      type: { type: Type.STRING },
+                      totalDurationMin: { type: Type.NUMBER },
+                      walkDurationMin: { type: Type.NUMBER },
+                      shelteredPercentage: { type: Type.NUMBER },
+                      rainExposureRisk: { type: Type.STRING },
+                      estimatedCostSGD: { type: Type.NUMBER },
+                      detourPenaltyMin: { type: Type.NUMBER },
+                      detourVerdict: { type: Type.STRING },
+                      summary: { type: Type.STRING },
+                      whyThisRoute: { type: Type.STRING },
+                      legs: {
+                        type: Type.ARRAY,
+                        items: {
+                          type: Type.OBJECT,
+                          properties: {
+                            mode: { type: Type.STRING },
+                            instruction: { type: Type.STRING },
+                            durationMin: { type: Type.NUMBER },
+                            distanceMeters: { type: Type.NUMBER },
+                            isCovered: { type: Type.BOOLEAN },
+                            mrtLine: { type: Type.STRING },
+                            busNumber: { type: Type.STRING },
+                            startName: { type: Type.STRING },
+                            endName: { type: Type.STRING },
+                            coordinates: {
                               type: Type.ARRAY,
-                              items: { type: Type.NUMBER },
+                              items: {
+                                type: Type.ARRAY,
+                                items: { type: Type.NUMBER },
+                              },
                             },
                           },
+                          required: ['mode', 'instruction', 'durationMin', 'distanceMeters', 'isCovered', 'startName', 'endName', 'coordinates'],
                         },
-                        required: ['mode', 'instruction', 'durationMin', 'distanceMeters', 'isCovered', 'startName', 'endName', 'coordinates'],
                       },
                     },
+                    required: ['id', 'title', 'type', 'totalDurationMin', 'walkDurationMin', 'shelteredPercentage', 'rainExposureRisk', 'estimatedCostSGD', 'detourPenaltyMin', 'detourVerdict', 'summary', 'whyThisRoute', 'legs'],
                   },
-                  required: ['id', 'title', 'type', 'totalDurationMin', 'walkDurationMin', 'shelteredPercentage', 'rainExposureRisk', 'estimatedCostSGD', 'detourPenaltyMin', 'detourVerdict', 'summary', 'whyThisRoute', 'legs'],
+                },
+                recommendedRouteId: { type: Type.STRING },
+                itinerary: {
+                  type: Type.ARRAY,
+                  items: {
+                    type: Type.OBJECT,
+                    properties: {
+                      time: { type: Type.STRING },
+                      title: { type: Type.STRING },
+                      locationName: { type: Type.STRING },
+                      category: { type: Type.STRING },
+                      description: { type: Type.STRING },
+                      estimatedDurationMin: { type: Type.NUMBER },
+                      estimatedCostSGD: { type: Type.NUMBER },
+                      isIndoor: { type: Type.BOOLEAN },
+                      coordinates: {
+                        type: Type.ARRAY,
+                        items: { type: Type.NUMBER },
+                      },
+                      lifestyleTips: {
+                        type: Type.ARRAY,
+                        items: { type: Type.STRING },
+                      },
+                    },
+                    required: ['time', 'title', 'locationName', 'category', 'description', 'estimatedDurationMin', 'estimatedCostSGD', 'isIndoor', 'coordinates', 'lifestyleTips'],
+                  },
+                },
+                singaporeInsiderTips: {
+                  type: Type.ARRAY,
+                  items: { type: Type.STRING },
                 },
               },
-              recommendedRouteId: { type: Type.STRING },
-              itinerary: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    time: { type: Type.STRING },
-                    title: { type: Type.STRING },
-                    locationName: { type: Type.STRING },
-                    category: { type: Type.STRING },
-                    description: { type: Type.STRING },
-                    estimatedDurationMin: { type: Type.NUMBER },
-                    estimatedCostSGD: { type: Type.NUMBER },
-                    isIndoor: { type: Type.BOOLEAN },
-                    coordinates: {
-                      type: Type.ARRAY,
-                      items: { type: Type.NUMBER },
-                    },
-                    lifestyleTips: {
-                      type: Type.ARRAY,
-                      items: { type: Type.STRING },
-                    },
-                  },
-                  required: ['time', 'title', 'locationName', 'category', 'description', 'estimatedDurationMin', 'estimatedCostSGD', 'isIndoor', 'coordinates', 'lifestyleTips'],
-                },
-              },
-              singaporeInsiderTips: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-              },
+              required: ['planTitle', 'summary', 'lifestyleConsultantNote', 'weatherSummary', 'budgetSummary', 'routes', 'recommendedRouteId', 'itinerary', 'singaporeInsiderTips'],
             },
-            required: ['planTitle', 'summary', 'lifestyleConsultantNote', 'weatherSummary', 'budgetSummary', 'routes', 'recommendedRouteId', 'itinerary', 'singaporeInsiderTips'],
           },
-        },
-      });
+        });
 
-      const parsed = JSON.parse(response.text || '{}') as DayPlanResponse;
-      return parsed;
-    } catch (sdkErr) {
-      console.warn('[GeminiService] SDK error, trying REST endpoint:', sdkErr);
+        if (response.text) {
+          const parsed = JSON.parse(response.text) as DayPlanResponse;
+          return parsed;
+        }
+      } catch (err: any) {
+        console.warn(`[GeminiService] SDK model ${modelName} failed (${err?.message || err}), attempting next fallback...`);
+      }
+    }
 
-      // 2. Fallback to direct REST endpoint with x-goog-api-key header
+    // Direct REST fallback with gemini-2.0-flash and gemini-1.5-flash
+    for (const fallbackModel of ['gemini-2.0-flash', 'gemini-1.5-flash']) {
       try {
-        const rawJson = await this.generateContentRest(prompt, apiKey);
+        const rawJson = await this.generateContentRest(prompt, apiKey, fallbackModel);
         if (rawJson) {
           const parsed = JSON.parse(rawJson) as DayPlanResponse;
           return parsed;
         }
-      } catch (restErr) {
-        console.error('[GeminiService] REST call also failed:', restErr);
+      } catch (restErr: any) {
+        console.warn(`[GeminiService] REST fallback ${fallbackModel} failed:`, restErr?.message || restErr);
       }
     }
+
     return null;
   },
 };

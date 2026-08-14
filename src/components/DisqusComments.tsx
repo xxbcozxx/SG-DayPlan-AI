@@ -3,31 +3,40 @@ import { MessageSquare, Sparkles } from 'lucide-react';
 
 export const DisqusComments: React.FC = () => {
   useEffect(() => {
+    // Configure disqus_config before script loads
+    (window as any).disqus_config = function (this: any) {
+      this.page.url = window.location.href.split('#')[0];
+      this.page.identifier = 'singapore-ai-day-planner-discussion';
+    };
+
     const existingEmbed = document.getElementById('disqus-embed-script');
 
     if ((window as any).DISQUS) {
       try {
         (window as any).DISQUS.reset({
           reload: true,
-          config: function () {
+          config: function (this: any) {
             this.page.identifier = 'singapore-ai-day-planner-discussion';
-            this.page.url = window.location.href;
+            this.page.url = window.location.href.split('#')[0];
           },
         });
       } catch (e) {
-        console.warn('Disqus reset error:', e);
+        // Safe catch for iframe / cross-origin reset
       }
     } else if (!existingEmbed) {
-      // Embed script
+      // Embed script exactly as requested
       const d = document;
       const s = d.createElement('script');
       s.id = 'disqus-embed-script';
       s.src = 'https://agentic-samples.disqus.com/embed.js';
       s.setAttribute('data-timestamp', String(+new Date()));
       s.async = true;
+      s.onerror = () => {
+        // Fallback gracefully if third-party script blocked by browser sandbox
+      };
       (d.head || d.body).appendChild(s);
 
-      // Count script
+      // Count script exactly as requested
       if (!document.getElementById('dsq-count-scr')) {
         const countScript = d.createElement('script');
         countScript.id = 'dsq-count-scr';
