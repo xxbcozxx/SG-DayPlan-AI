@@ -95,18 +95,39 @@ function serveStatic(req, res, pathname) {
   const filePath = path.join(PUBLIC_DIR, path.normalize(rel).replace(/^([/\\])+/, ''));
   if (!filePath.startsWith(PUBLIC_DIR)) return sendError(res, new Error('Forbidden'), 403);
 
-  fs.readFile(filePath, (err, data) => {
-    if (err) {
+  // Revalidate every asset instead of caching it blind. A max-age on JS means
+  // that after any change, users keep running the old build until it expires —
+  // a conditional request is cheap and that class of bug simply disappears.
+  fs.stat(filePath, (statErr, stat) => {
+    if (statErr || !stat.isFile()) {
       res.writeHead(404, { 'content-type': 'text/html; charset=utf-8' });
       res.end('<!doctype html><meta charset="utf-8"><title>Not found</title><p style="font:15px system-ui;padding:3rem">Not found. <a href="/">Back to the planner</a>.</p>');
       return;
     }
+
+    const etag = `W/"${stat.size.toString(16)}-${stat.mtimeMs.toString(36)}"`;
+    const lastModified = stat.mtime.toUTCString();
     const ext = path.extname(filePath).toLowerCase();
-    res.writeHead(200, {
+    const headers = {
       'content-type': MIME[ext] || 'application/octet-stream',
-      'cache-control': ext === '.html' ? 'no-cache' : 'public, max-age=300',
+      'cache-control': 'no-cache',
+      etag,
+      'last-modified': lastModified,
+    };
+
+    if (req.headers['if-none-match'] === etag || req.headers['if-modified-since'] === lastModified) {
+      res.writeHead(304, headers);
+      return res.end();
+    }
+
+    fs.readFile(filePath, (err, data) => {
+      if (err) {
+        res.writeHead(500, { 'content-type': 'text/plain' });
+        return res.end('Could not read file');
+      }
+      res.writeHead(200, { ...headers, 'content-length': data.length });
+      res.end(data);
     });
-    res.end(data);
   });
 }
 
