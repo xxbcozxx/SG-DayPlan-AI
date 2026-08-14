@@ -1,7 +1,7 @@
 /**
  * Server-Side Gemini AI Reasoning & Lifestyle Router
  * - Calls Gemini API server-side with x-goog-api-key in header (never in query string or browser)
- * - Uses supported active models: gemini-3.7-flash, gemini-2.5-flash, gemini-3.1-flash-lite
+ * - Uses supported active models: gemini-3.1-flash-lite, gemini-flash-latest, gemini-3.7-flash
  */
 
 import { GoogleGenAI, Type } from '@google/genai';
@@ -9,11 +9,11 @@ import { DayPlanResponse, RouteOption } from '../src/types.ts';
 import { SG_KEY_LOCATIONS, CURRENCY_RATES } from '../src/data/singaporeData.ts';
 
 // Valid active models from the Gemini API model specification
-const ACTIVE_GEMINI_MODELS = ['gemini-3.7-flash', 'gemini-2.5-flash', 'gemini-3.1-flash-lite'];
+const ACTIVE_GEMINI_MODELS = ['gemini-3.1-flash-lite', 'gemini-flash-latest', 'gemini-3.7-flash'];
 
 export const geminiService = {
   // Direct REST implementation using x-goog-api-key header with model fallback
-  async generateContentRest(prompt: string, apiKey: string, model: string = 'gemini-2.5-flash') {
+  async generateContentRest(prompt: string, apiKey: string, model: string = 'gemini-3.1-flash-lite') {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     const res = await fetch(endpoint, {
       method: 'POST',
@@ -97,7 +97,7 @@ CRITICAL CONSTRAINTS:
       },
     });
 
-    // Try models in order: gemini-3.7-flash -> gemini-2.5-flash -> gemini-3.1-flash-lite
+    // Try models in order: gemini-3.1-flash-lite -> gemini-flash-latest -> gemini-3.7-flash
     for (const modelName of ACTIVE_GEMINI_MODELS) {
       try {
         const response = await ai.models.generateContent({
@@ -235,7 +235,7 @@ CRITICAL CONSTRAINTS:
     }
 
     // Direct REST fallback with active models
-    for (const fallbackModel of ['gemini-2.5-flash', 'gemini-3.1-flash-lite']) {
+    for (const fallbackModel of ['gemini-3.1-flash-lite', 'gemini-flash-latest']) {
       try {
         const rawJson = await this.generateContentRest(prompt, apiKey, fallbackModel);
         if (rawJson) {
